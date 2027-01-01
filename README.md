@@ -49,6 +49,17 @@ adding the Pendo agent + tagging. The app already calls `window.pendo.track("dem
 on every button via the seam in `web/src/App.tsx` — no code change needed once the
 agent is present (it's a no-op until then).
 
+### Build tracking
+
+`npm --prefix web run build` runs `pendo build create` once before the fresh build,
+which writes `web/src/pendo-build.js` (only the build ID, bundled into the app entry and
+passed to `pendo.initialize`) and the private manifest `web/.pendo-build/manifest.json`.
+After a successful build it runs `pendo build register`. Both generated paths are
+git-ignored. Keep the manifest with the `dist/` artifact in any cache or promotion store,
+never as a public asset. When you reuse, promote, or roll back a saved artifact, don't
+rebuild: restore its manifest to `web/.pendo-build/manifest.json` and run
+`npm --prefix web run pendo:build:register`. A failed registration only warns.
+
 ## Tests
 
 ```bash
