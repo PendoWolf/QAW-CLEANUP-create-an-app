@@ -10,6 +10,26 @@ function trackEvent(name: string) {
   }
 }
 
+// Outcome Track Events, keyed by action. These fire only after the server
+// confirms the change, so they count successful updates, not button clicks.
+const OUTCOME_EVENTS: Record<string, string> = {
+  increment: "Counter incremented",
+  decrement: "Counter decremented",
+};
+
+function trackOutcome(action: string, next: AppState) {
+  const eventName = OUTCOME_EVENTS[action];
+  if (!eventName || typeof window === "undefined") return;
+  try {
+    window.pendo?.track?.(eventName, {
+      counter_value: next.counter,
+      last_action: next.lastAction,
+    });
+  } catch {
+    // Tracking must never break the counter flow.
+  }
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>({ counter: 0, lastAction: "none" });
   const [error, setError] = useState<string | null>(null);
@@ -17,8 +37,10 @@ export default function App() {
   const run = async (name: string, fn: () => Promise<AppState>) => {
     try {
       setError(null);
-      setState(await fn());
+      const next = await fn();
+      setState(next);
       trackEvent(name);
+      trackOutcome(name, next);
     } catch (e) {
       setError((e as Error).message);
     }
